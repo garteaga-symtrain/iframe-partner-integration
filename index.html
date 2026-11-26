@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
+    <title>Partner Iframe Test</title>
+    <style>
+        * { box-sizing: border-box; }
+        html, body { margin: 0; height: 100%; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #f5f6f8; color: #1f2328; }
+        body { display: flex; flex-direction: column; }
+        form { display: flex; gap: 8px; padding: 12px 16px; background: #fff; border-bottom: 1px solid #d0d7de; }
+        input { flex: 1; min-width: 0; padding: 8px 10px; font-size: 14px; border: 1px solid #d0d7de; border-radius: 6px; }
+        button { padding: 8px 14px; font-size: 14px; border: 1px solid #d0d7de; border-radius: 6px; background: #fff; cursor: pointer; }
+        button[type="submit"] { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+        #message { margin: 0; padding: 0 16px; font-size: 13px; min-height: 0; }
+        #message:not(:empty) { padding: 8px 16px; }
+        #message.error { color: #cf222e; }
+        main { flex: 1; min-height: 0; padding: 16px; }
+        iframe { display: block; width: 100%; height: 100%; border: none; background: #fff; }
+    </style>
+</head>
+<body>
+    <form id="deeplink-form">
+        <input
+            id="deeplink-input"
+            type="url"
+            placeholder="https://<env>.symtrain.com/<org>/simulation/<id>?token=..."
+            autocomplete="off"
+            required>
+        <button type="submit">Load</button>
+        <button type="button" id="clear-button">Clear</button>
+    </form>
+    <p id="message" role="status"></p>
+    <main>
+        <iframe
+            id="app-iframe"
+            title="SymTrain"
+            allow="microphone; fullscreen; display-capture; autoplay"
+            allowfullscreen>
+        </iframe>
+    </main>
+
+    <script>
+        const form = document.getElementById('deeplink-form');
+        const input = document.getElementById('deeplink-input');
+        const iframe = document.getElementById('app-iframe');
+        const message = document.getElementById('message');
+        const clearButton = document.getElementById('clear-button');
+
+        const showMessage = (text, isError = false) => {
+            message.textContent = text;
+            message.className = isError ? 'error' : '';
+        };
+
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            let url;
+            try {
+                url = new URL(input.value.trim());
+            } catch {
+                showMessage('Enter a valid URL.', true);
+                return;
+            }
+            if (url.protocol !== 'https:') {
+                showMessage('The deep link must use https.', true);
+                return;
+            }
+            iframe.src = url.href;
+            const hasToken = url.searchParams.has('token');
+            showMessage(hasToken
+                ? 'Loaded. Tokens are single-use: generate a new one to load again.'
+                : 'Loaded without a ?token parameter; the app may ask you to log in.');
+        });
+
+        clearButton.addEventListener('click', () => {
+            iframe.removeAttribute('src');
+            input.value = '';
+            showMessage('');
+        });
+    </script>
+</body>
+</html>
